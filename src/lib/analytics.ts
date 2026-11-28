@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { AnalyticsRow } from '@/domain/analytics';
 import type { Cents } from '@/domain/money';
+import type { CardRow } from '@/domain/card-payoffs';
 import type { ChargeRow } from '@/domain/recurring';
 import { addMonths, type Month } from '@/domain/month';
 import { supabase } from '@/lib/supabase';
@@ -272,6 +273,47 @@ export function useUnfiledSpending(since: string | null) {
       if (error) throw error;
       const rows = (data as { amount: Cents; imported_id: string | null }[]).filter(r => r.imported_id !== 'starting-balance');
       return { total: rows.reduce((s, r) => s - r.amount, 0), count: rows.length };
+    },
+  });
+}
+
+/**
+ * Recent transactions on the given cards (split parts, not split parents),
+ * newest first, for working out which accounts should pay each card.
+ */
+export function useCardActivity(cardIds: string[]) {
+  return useQuery({
+    queryKey: ['transactions', 'card-activity', cardIds],
+    enabled: cardIds.length > 0,
+    async queryFn(): Promise<(CardRow & { accountId: string })[]> {
+      const { data, error } = await supabase
+        .from('transactions')
+        .select('account_id, date, amount, kind, envelope_id, transfer_id, imported_id')
+        .in('account_id', cardIds)
+        .eq('is_parent', false)
+        .order('date', { ascending: false })
+        .order('id')
+        .limit(1000);
+      if (error) throw error;
+      return (
+        data as {
+          account_id: string;
+          date: string;
+          amount: Cents;
+          kind: string | null;
+          envelope_id: string | null;
+          transfer_id: string | null;
+          imported_id: string | null;
+        }[]
+      ).map(r => ({
+        accountId: r.account_id,
+        date: r.date,
+        amount: r.amount,
+        kind: r.kind,
+        envelopeId: r.envelope_id,
+        transferId: r.transfer_id,
+        startingBalance: r.imported_id === 'starting-balance',
+      }));
     },
   });
 }

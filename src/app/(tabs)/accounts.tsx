@@ -1,16 +1,19 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
   RefreshControl,
+  ScrollView,
   SectionList,
   StyleSheet,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CardTransfers } from '@/components/card-transfers';
 import { Button } from '@/components/form';
+import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { accountDisplayName, groupAccounts, type AccountTypeGroup } from '@/domain/accounts';
@@ -19,10 +22,18 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAccounts, useBankRefresh, type Account } from '@/lib/queries';
 
+type Pane = 'balances' | 'transfers';
+const PANES = [
+  { value: 'balances', label: 'Balances' },
+  { value: 'transfers', label: 'Transfers' },
+] as const;
+
 export default function AccountsScreen() {
   const theme = useTheme();
   const query = useAccounts();
   const bank = useBankRefresh();
+  const [pane, setPane] = useState<Pane>('balances');
+  const switcher = <Segmented<Pane> options={PANES} value={pane} onChange={setPane} />;
 
   // One list section per type; the first type in each budget group also
   // carries that group's heading.
@@ -38,6 +49,25 @@ export default function AccountsScreen() {
       ),
     [query.data],
   );
+
+  if (pane === 'transfers') {
+    return (
+      <ThemedView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+          <ScrollView
+            contentContainerStyle={styles.content}
+            refreshControl={<RefreshControl refreshing={bank.refreshing} onRefresh={bank.refresh} />}>
+            <View style={styles.header}>
+              <ThemedText type="subtitle">Accounts</ThemedText>
+              {switcher}
+              {bank.error && <ThemedText themeColor="danger">{bank.error}</ThemedText>}
+            </View>
+            <CardTransfers />
+          </ScrollView>
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView style={styles.container}>
@@ -56,6 +86,7 @@ export default function AccountsScreen() {
                 </ThemedText>
                 <Button variant="plain" title="Add account" onPress={() => router.push('/account/new')} />
               </View>
+              {switcher}
               {bank.error && <ThemedText themeColor="danger">{bank.error}</ThemedText>}
               {query.error && (
                 <ThemedText themeColor="danger">Couldn’t load accounts: {query.error.message}</ThemedText>
