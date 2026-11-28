@@ -22,6 +22,8 @@ export type Account = {
   last_synced_at: string | null;
   /** What to show: the bank's balance when linked, else the sum of transactions. */
   balance: Cents;
+  /** The sum of the app's transactions, whatever the bank says. */
+  ledgerBalance: Cents;
 };
 
 export type Transaction = {
@@ -177,8 +179,9 @@ export function useAccounts() {
       const ledger = new Map(
         (balances.data as { account_id: string; balance: Cents }[]).map(b => [b.account_id, b.balance]),
       );
-      return (accounts.data as Omit<Account, 'balance'>[]).map(a => ({
+      return (accounts.data as Omit<Account, 'balance' | 'ledgerBalance'>[]).map(a => ({
         ...a,
+        ledgerBalance: ledger.get(a.id) ?? 0,
         balance:
           a.sfin_account_id !== null && a.balance_current !== null
             ? a.balance_current

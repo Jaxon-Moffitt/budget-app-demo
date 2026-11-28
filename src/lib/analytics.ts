@@ -231,10 +231,10 @@ export function useAccountActivity(since: string) {
 export function useIncomeHistory(since: string) {
   return useQuery({
     queryKey: ['transactions', 'income', since],
-    async queryFn(): Promise<{ date: string; amount: Cents }[]> {
+    async queryFn(): Promise<{ date: string; amount: Cents; accountId: string }[]> {
       const { data, error } = await supabase
         .from('transactions')
-        .select('date, amount, imported_id, account:accounts!inner(on_budget)')
+        .select('date, amount, account_id, imported_id, account:accounts!inner(on_budget)')
         .eq('account.on_budget', true)
         .eq('kind', 'income')
         .is('envelope_id', null)
@@ -243,9 +243,9 @@ export function useIncomeHistory(since: string) {
         .gte('date', since)
         .order('date');
       if (error) throw error;
-      return (data as { date: string; amount: Cents; imported_id: string | null }[])
+      return (data as { date: string; amount: Cents; account_id: string; imported_id: string | null }[])
         .filter(r => r.imported_id !== 'starting-balance')
-        .map(r => ({ date: r.date, amount: r.amount }));
+        .map(r => ({ date: r.date, amount: r.amount, accountId: r.account_id }));
     },
   });
 }

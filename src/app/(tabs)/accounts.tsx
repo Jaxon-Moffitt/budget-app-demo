@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CardTransfers } from '@/components/card-transfers';
+import { AccountTransfers } from '@/components/account-transfers';
 import { Button } from '@/components/form';
 import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
@@ -62,7 +62,7 @@ export default function AccountsScreen() {
               {switcher}
               {bank.error && <ThemedText themeColor="danger">{bank.error}</ThemedText>}
             </View>
-            <CardTransfers />
+            <AccountTransfers />
           </ScrollView>
         </SafeAreaView>
       </ThemedView>
